@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+
+    <!-- 화면 크기에 맞게 UI를 표시하기 위한 설정 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>3D 정육면체 변환 시뮬레이터</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+
+  <!-- 정점의 좌표를 변환하고 색상 정보를 Fragment Shader로 전달 -->
+  <script id="vertex-shader" type="x-shader/x-vertex">
+
+    // GPU 버퍼에서 전달받는 정점의 동차좌표와 RGBA 색상
+    attribute vec4 vPosition;
+    attribute vec4 vColor;
+
+    // 래스터화 과정에서 보간되어 Fragment Shader에 전달되는 색상
+    varying vec4 fColor;
+
+    // 모든 정점에 공통으로 적용하는 모델-뷰 행렬과 투영 행렬
+    uniform mat4 modelViewMatrix;
+    uniform mat4 projectionMatrix;
+
+    void main()
+    {
+        fColor = vColor;
+
+        // 열벡터 기준으로 모델-뷰 변환을 먼저 적용한 뒤 투영하여
+        // 정점의 위치를 클립 공간 좌표로 변환
+        gl_Position = projectionMatrix
+                    * modelViewMatrix
+                    * vPosition;
+    }
+  </script>
+
+  <!-- 각 프래그먼트의 출력 색상을 결정하는 Shader -->
+  <script id="fragment-shader" type="x-shader/x-fragment">
+
+    // Fragment Shader에서 사용하는 실수의 기본 정밀도 지정
+    precision mediump float;
+
+    varying vec4 fColor;
+
+    void
+    main()
+    {
+        // 별도의 조명 계산 없이 전달받은 색상을 그대로 출력
+        gl_FragColor = fColor;
+    }
+  </script>
+
+  <!-- WebGL 초기화, Shader 생성, 벡터 및 행렬 연산에 필요한 공통 라이브러리 -->
+  <script type="text/javascript" src="./Common/webgl-utils.js"></script>
+  <script type="text/javascript" src="./Common/initShaders.js"></script>
+  <script type="text/javascript" src="./Common/MV.js"></script>
+  <!-- 공통 라이브러리를 먼저 불러온 후 시뮬레이터의 실행 코드 연결 -->
+  <script type="text/javascript" src="./cube_simulator.js"></script>
+
+  <body>
+    <h1>3D 정육면체 변환 시뮬레이터</h1>
+
+    <!-- 내부 렌더링 해상도를 640×480으로 설정하여 직교 투영 영역의 4:3 비율과 일치시킴 -->
+    <canvas id="gl-canvas" width="640" height="480">
+      Your browser does not support HTML5 Canvas.
+    </canvas>
+
+    <!-- 회전, 크기 변환 및 초기화 기능을 하나의 조작 패널로 구성 -->
+    <div class="controls">
+      <div class="control-row">
+        <!-- Y축을 기준으로 한 바퀴 회전할 수 있도록 0~360도를 1도 단위로 입력 -->
+        <label for="rotationSlider">Y축 회전각</label>
+
+        <input
+          type="range"
+          id="rotationSlider"
+          min="0"
+          max="360"
+          step="1"
+          value="0"
+        />
+
+        <span id="rotationValue">0°</span>
+      </div>
+
+      <div class="control-row">
+        <!-- 원래 크기인 100%를 기준으로 50~150% 범위를 5% 단위로 조절 -->
+        <label for="scaleSlider">크기 조절</label>
+
+        <input
+          type="range"
+          id="scaleSlider"
+          min="50"
+          max="150"
+          step="5"
+          value="100"
+        />
+
+        <span id="scaleValue">100%</span>
+      </div>
+
+      <!-- JavaScript의 클릭 이벤트를 통해 두 변환과 UI를 초기 상태로 복원 -->
+      <button id="resetButton">초기화</button>
+    </div>
+  </body>
+</html>
